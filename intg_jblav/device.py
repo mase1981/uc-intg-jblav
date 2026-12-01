@@ -50,6 +50,8 @@ class JBLAV(PersistentConnectionDevice):
         self._muted: bool = False
         self._source: int = JBLInputSource.TV_ARC
         self._surround_mode: int = JBLSurroundMode.NATIVE
+        self._treble_eq: int | None = None
+        self._bass_eq: int | None = None
         self._initialized: bool = False
         self._initial_state_received: bool = False
         self._entities_configured: bool = False
@@ -97,6 +99,14 @@ class JBLAV(PersistentConnectionDevice):
         return JBLProtocol.INPUT_SOURCE_NAMES.get(self._source, f"Source {self._source}")
 
     @property
+    def treble_eq(self) -> int | None:
+        return self._treble_eq
+
+    @property
+    def bass_eq(self) -> int | None:
+        return self._bass_eq
+
+    @property
     def surround_mode(self) -> int:
         return self._surround_mode
 
@@ -117,6 +127,7 @@ class JBLAV(PersistentConnectionDevice):
             _LOG.info("[%s] TCP connection established", self.log_id)
 
             self._initialized = True
+            self._initial_state_received = False
             _LOG.info("[%s] Connection initialized", self.log_id)
 
             return (self._reader, self._writer)
@@ -270,6 +281,10 @@ class JBLAV(PersistentConnectionDevice):
             await self._handle_source(data)
         elif cmd_id == JBLCommand.SURROUND_MODE:
             await self._handle_surround_mode(data)
+        elif cmd_id == JBLCommand.TREBLE_EQ:
+            self._handle_eq(data, "_treble_eq")
+        elif cmd_id == JBLCommand.BASS_EQ:
+            self._handle_eq(data, "_bass_eq")
         elif cmd_id == JBLCommand.HEARTBEAT:
             _LOG.debug("[%s] Heartbeat acknowledged", self.log_id)
         else:
@@ -336,6 +351,12 @@ class JBLAV(PersistentConnectionDevice):
             if not self._initial_state_received or old_mode != self._surround_mode:
                 self._notify_entities()
                 self._initial_state_received = True
+
+    def _handle_eq(self, data: list[int], attr: str) -> None:
+        """Handle treble/bass EQ update (0-12 encodes -6 to +6 dB)."""
+        if data and 0 <= data[0] <= 12:
+            setattr(self, attr, data[0] - 6)
+            self.push_update()
 
     async def _retry_entity_updates(self) -> None:
         """
@@ -538,11 +559,15 @@ class JBLAV(PersistentConnectionDevice):
             JBLProtocol.cmd_mute_query(),
             JBLProtocol.cmd_input_source_query(),
             JBLProtocol.cmd_surround_mode_query(),
+            JBLProtocol.cmd_treble_eq_query(),
+            JBLProtocol.cmd_bass_eq_query(),
         ]
 
         for cmd in commands:
             await self._send_command_raw(cmd)
             await asyncio.sleep(0.1)  # Small delay between commands
+
+        self.push_update()
 
     # Public control methods
     async def turn_on(self) -> bool:

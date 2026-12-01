@@ -7,6 +7,7 @@ This entity exposes all receiver commands through organized UI pages.
 :license: MPL-2.0, see LICENSE for more details.
 """
 
+import asyncio
 import logging
 from typing import Any
 from ucapi import StatusCodes
@@ -432,6 +433,18 @@ class JBLAVRemote(Remote, Entity):
                     # Recursive call with the actual command
                     return await self.handle_command(entity, params["command"], None)
                 return StatusCodes.BAD_REQUEST
+
+            if cmd_id == Commands.SEND_CMD_SEQUENCE:
+                sequence = (params or {}).get("sequence", [])
+                commands = sequence.split(",") if isinstance(sequence, str) else list(sequence or [])
+                delay = int((params or {}).get("delay", 0) or 0) / 1000
+                for index, command in enumerate(commands):
+                    status = await self.handle_command(entity, str(command).strip(), None)
+                    if status != StatusCodes.OK:
+                        return status
+                    if delay and index < len(commands) - 1:
+                        await asyncio.sleep(delay)
+                return StatusCodes.OK
 
             _LOG.warning("[%s] Unhandled command: %s", self.id, cmd_id)
             return StatusCodes.NOT_IMPLEMENTED

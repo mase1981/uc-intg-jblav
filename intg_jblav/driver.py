@@ -10,6 +10,7 @@ from ucapi_framework import BaseIntegrationDriver
 from intg_jblav.config import JBLAVConfig
 from intg_jblav.device import JBLAV
 from intg_jblav.media_player import JBLAVMediaPlayer
+from intg_jblav.number import create_numbers
 from intg_jblav.remote import JBLAVRemote
 from intg_jblav.select import JBLAVInputSelect, JBLAVSurroundModeSelect
 from intg_jblav.sensor import (
@@ -35,6 +36,7 @@ class JBLAVDriver(BaseIntegrationDriver[JBLAV, JBLAVConfig]):
                 JBLAVRemote,  # Remote entity with comprehensive controls
                 JBLAVInputSelect,  # Input source select
                 JBLAVSurroundModeSelect,  # Surround mode select
+                create_numbers,
                 # Sensors (lambda for multiple sensor creation)
                 lambda cfg, dev: [
                     JBLAVModelSensor(cfg, dev),

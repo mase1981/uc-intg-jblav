@@ -32,6 +32,7 @@ Your support helps maintain this integration. Thank you! ❤️
 ### 🎵 **Media Player Control**
 ### 🎛️ **Select Entities**
 ### 📊 **Sensor Entities**
+### 🎚️ **Number Entities** - Treble and Bass EQ sliders (-6 to +6 dB), requires Remote firmware 2.14.0 or newer
 ### 🎮 **Remote Entity**
 ### **Protocol Requirements**
 
